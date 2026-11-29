@@ -4,6 +4,7 @@ mod views;
 mod widgets;
 mod wizard;
 
+use freya::animation::*;
 use freya::prelude::*;
 
 use settings::SettingsView;
@@ -44,6 +45,28 @@ impl Screen {
     }
 }
 
+#[derive(PartialEq)]
+pub struct FadeIn {
+    pub key: u32,
+    pub content: Element,
+}
+
+impl Component for FadeIn {
+    fn render(&self) -> impl IntoElement {
+        let anim = use_animation(|conf| {
+            conf.on_creation(OnCreation::Run);
+            AnimNum::new(0., 1.).time(320).ease(Ease::Out).function(Function::Cubic)
+        });
+        let progress = anim.get().value();
+        rect()
+            .key(self.key)
+            .width(Size::fill())
+            .height(Size::fill())
+            .opacity(progress)
+            .child(self.content.clone())
+    }
+}
+
 struct LoowpyApp {
     initial: Screen,
     wizard_step: usize,
@@ -61,13 +84,16 @@ impl App for LoowpyApp {
             .maybe(current != Screen::Wizard, |el| {
                 el.child(navbar(screen))
             })
-            .child(match current {
-                Screen::Home => HomeView.into_element(),
-                Screen::Versions => VersionsView.into_element(),
-                Screen::Browse => BrowseView.into_element(),
-                Screen::Stats => StatsView.into_element(),
-                Screen::Wizard => SetupWizard { initial_step: self.wizard_step }.into_element(),
-                Screen::Settings => SettingsView.into_element(),
+            .child(FadeIn {
+                key: current as u32 + self.wizard_step as u32 * 16,
+                content: match current {
+                    Screen::Home => HomeView.into_element(),
+                    Screen::Versions => VersionsView.into_element(),
+                    Screen::Browse => BrowseView.into_element(),
+                    Screen::Stats => StatsView.into_element(),
+                    Screen::Wizard => SetupWizard { initial_step: self.wizard_step }.into_element(),
+                    Screen::Settings => SettingsView.into_element(),
+                },
             })
     }
 }
@@ -81,6 +107,7 @@ fn navbar(mut screen: State<Screen>) -> impl IntoElement {
         .horizontal()
         .cross_align(Alignment::Center)
         .padding(Gaps::new_symmetric(0., 40.))
+        .window_drag()
         .child(label().text("LOOWPY").font_size(24.).font_weight(FontWeight::BOLD).color(TEXT))
         .child(rect().width(Size::px(50.)))
         .child(nav_link("Home", Screen::Home, current, screen))
@@ -103,10 +130,21 @@ fn navbar(mut screen: State<Screen>) -> impl IntoElement {
                     .child(label().text("◉").font_size(18.).color(ACCENT_SOFT)))
                 .child(window_controls()),
         )
+        .child(
+            rect().window_drag()
+                .width(Size::window_percent(100.))
+                .height(Size::px(NAVBAR_HEIGHT))
+                .position(Position::new_absolute().top(0.).left(0.).right(0.)),
+        )
 }
 
 fn nav_link(text: &'static str, target: Screen, current: Screen, mut screen: State<Screen>) -> impl IntoElement {
     let on = current == target;
+    let anim = use_animation(|conf| {
+        conf.on_creation(OnCreation::Run);
+        AnimNum::new(0., 100.).time(260).ease(Ease::Out).function(Function::Cubic)
+    });
+    let underline = if on { anim.get().value() } else { 0. };
     rect()
         .height(Size::fill())
         .width(Size::px(90.))
@@ -118,7 +156,7 @@ fn nav_link(text: &'static str, target: Screen, current: Screen, mut screen: Sta
         .spacing(6.)
         .child(label().text(text).font_size(14.).max_lines(1usize).color(if on { TEXT } else { SECONDARY }))
         .child(
-            rect().height(Size::px(2.)).width(Size::fill())
+            rect().height(Size::px(2.)).width(Size::percent(underline))
                 .background(if on { ACCENT } else { Color::TRANSPARENT })
                 .corner_radius(1.),
         )
@@ -156,5 +194,9 @@ fn main() {
         .with_min_size(820., 500.)
         .with_decorations(false)
         .with_background(PAGE);
-    launch(LaunchConfig::new().with_window(window));
+    launch(
+        LaunchConfig::new()
+            .with_window(window)
+            .with_plugin(freya::borderless::BorderlessPlugin::new()),
+    );
 }

@@ -1,6 +1,7 @@
 use freya::prelude::*;
 
 use crate::theme::*;
+use crate::FadeIn;
 use crate::widgets::*;
 
 const STEPS: [&str; 6] = ["Welcome", "Language", "Location", "Preferences", "Account", "Summary"];
@@ -45,7 +46,7 @@ impl Component for SetupWizard {
                             .child(progress_bar(4, current, step))
                             .child(progress_bar(5, current, step)),
                     )
-                    .child(step_content(current, toggles))
+                    .child(FadeIn { key: current as u32, content: step_content(current, toggles).into_element() })
                     .child(rect().height(Size::px(12.)))
                     .child(
                         rect().horizontal().height(Size::px(46.)).spacing(12.)
@@ -68,9 +69,14 @@ impl Component for SetupWizard {
                     .width(Size::px(420.))
                     .height(Size::fill())
                     .position(Position::new_absolute().top(0.).left(0.))
-                    .background(LinearGradient::new().angle(150.)
-                        .stop((Color::from_rgb(16, 30, 58), 0.))
-                        .stop((Color::from_rgb(46, 28, 74), 100.)))
+                    .background(Color::from_rgb(16, 30, 58))
+                    .child(
+                        rect().position(Position::new_absolute().top(0.).left(0.))
+                            .layer(Layer::Relative(-1))
+                            .child(art_image(include_bytes!("../assets/hero.png"), 540., 0.)),
+                    )
+                    .child(rect().position(Position::new_absolute().top(0.).left(0.))
+                        .background(Color::from_argb(170, 12, 18, 30)))
                     .child(
                         rect().width(Size::px(110.)).height(Size::px(110.))
                             .background(Color::from_argb(70, 90, 140, 255)).corner_radius(14.)

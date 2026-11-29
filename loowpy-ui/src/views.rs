@@ -3,13 +3,13 @@ use freya::prelude::*;
 use crate::theme::*;
 use crate::widgets::*;
 
-fn gradient_block(index: usize, height: f32, radius: f32) -> Rect {
-    let (top, bottom) = hero_palette(index);
+fn gradient_block(index: usize, height: f32, radius: f32) -> impl IntoElement {
     rect()
         .height(Size::px(height))
         .width(Size::fill())
-        .background(LinearGradient::new().angle(180.).stop((top, 0.)).stop((bottom, 100.)))
+        .background(hero_palette(index).1)
         .corner_radius(radius)
+        .child(art_image(art_bytes(index), height, radius))
 }
 
 fn art_bytes(index: usize) -> &'static [u8] {
@@ -22,12 +22,7 @@ fn art_bytes(index: usize) -> &'static [u8] {
 }
 
 fn art_tile(index: usize) -> impl IntoElement {
-    let (top, bottom) = hero_palette(index);
-    rect()
-        .width(Size::fill())
-        .height(Size::px(60.))
-        .background(LinearGradient::new().angle(140.).stop((top, 0.)).stop((bottom, 100.)))
-        .corner_radius(10.)
+    art_image(art_bytes(index), 60., 10.)
 }
 
 #[derive(PartialEq, Clone, Copy)]
@@ -43,15 +38,20 @@ impl Component for HomeView {
                 rect()
                     .width(Size::fill())
                     .height(Size::percent(64.))
-                    .background(LinearGradient::new().angle(160.)
-                        .stop((Color::from_rgb(14, 24, 46), 0.))
-                        .stop((Color::from_rgb(26, 30, 62), 45.))
-                        .stop((Color::from_rgb(64, 30, 76), 100.)))
+                    .background(Color::from_rgb(14, 24, 46))
                     .child(
-                        rect()
-                            .vertical()
-                            .width(Size::fill())
-                            .height(Size::fill())
+                        rect().position(Position::new_absolute().top(0.).left(0.))
+                            .layer(Layer::Relative(-1))
+                            .child(art_image(include_bytes!("../assets/hero.png"), 346., 0.)),
+                    )
+                    .child(
+                        rect().position(Position::new_absolute().top(0.).left(0.))
+                            .height(Size::percent(100.))
+                            .background(Color::from_argb(150, 10, 14, 26)),
+                    )
+                    .child(
+                        rect().vertical().width(Size::fill()).height(Size::fill())
+                            .layer(Layer::Relative(1))
                             .padding(Gaps::new(0., 48., 0., 48.))
                             .main_align(Alignment::End)
                             .spacing(14.)
@@ -100,11 +100,7 @@ fn version_card(index: usize, version: &'static str, kind: &'static str, selecte
         .padding(Gaps::new_all(10.))
         .vertical()
         .spacing(8.)
-        .child(
-            rect().width(Size::fill()).height(Size::px(90.)).corner_radius(12.)
-                .background(LinearGradient::new().angle(140.)
-                    .stop((hero_palette(index).0, 0.)).stop((hero_palette(index).1, 100.))),
-        )
+        .child(art_image(art_bytes(index), 90., 12.))
         .child(label().text(version).font_size(22.).font_weight(FontWeight::BOLD).color(TEXT))
         .child(label().text(kind).font_size(12.).color(SECONDARY))
 }
@@ -165,7 +161,8 @@ fn grid_tile(index: usize, text: &'static str, tag: &'static str) -> impl IntoEl
         .spacing(6.)
         .child(
             rect().width(Size::fill()).height(Size::px(60.)).corner_radius(8.)
-                .background(LinearGradient::new().angle(140.).stop((top, 0.)).stop((bottom, 100.)))
+                .background(hero_palette(index).1)
+                .child(art_image(art_bytes(index), 60., 8.))
                 .child(
                     rect().width(Size::px(62.)).height(Size::px(20.)).corner_radius(10.)
                         .background(Color::from_argb(180, 90, 110, 240)).center()
@@ -190,9 +187,8 @@ fn version_tile(index: usize, text: &'static str, tag: &'static str) -> impl Int
             rect()
                 .width(Size::px(90.))
                 .height(Size::px(56.))
-                .background(LinearGradient::new().angle(140.)
-                    .stop((hero_palette(index).0, 0.))
-                    .stop((hero_palette(index).1, 100.)))
+                .background(hero_palette(index).1)
+                .child(art_image(art_bytes(index), 56., 10.))
                 .corner_radius(10.)
                 .child(
                     rect()
