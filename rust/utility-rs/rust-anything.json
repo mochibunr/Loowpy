@@ -1,0 +1,53 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "C:\\Users\\Administrator\\loowpy",
+  "unit": "Loowpy/UI/Utility/",
+  "language": "csharp",
+  "kind": "ffi",
+  "crate_name": "utility-rs",
+  "exports": [
+    {
+      "name": "GetScaledNumber",
+      "file": "Loowpy/UI/Utility/WindowScaling.cs",
+      "line": 10,
+      "params": [
+        {
+          "name": "number",
+          "ts_type": "int",
+          "optional": false,
+          "rest": false,
+          "native_type": "int"
+        }
+      ],
+      "returns": "int",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "int",
+      "prototype": "Loowpy.UI.Utility.WindowScaling.GetScaledNumber(int number)"
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "GetScaledSize",
+      "file": "Loowpy/UI/Utility/WindowScaling.cs",
+      "line": 15,
+      "reason": "uses the type `Size`"
+    },
+    {
+      "name": "GetScaledPoint",
+      "file": "Loowpy/UI/Utility/WindowScaling.cs",
+      "line": 20,
+      "reason": "uses the type `Point`"
+    },
+    {
+      "name": "GetScaledPadding",
+      "file": "Loowpy/UI/Utility/WindowScaling.cs",
+      "line": 25,
+      "reason": "uses the type `Padding`"
+    }
+  ],
+  "end_state": "replace"
+}
