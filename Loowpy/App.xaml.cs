@@ -235,6 +235,35 @@ namespace Loowpy
             }
         }
 
+        private static bool TryLaunchRustFrontend()
+        {
+            string processPath = Paths.Process;
+            string? processDirectory = Path.GetDirectoryName(processPath);
+            if (String.IsNullOrEmpty(processDirectory))
+                return false;
+
+            string rustUiPath = Path.Combine(processDirectory, "Loowpy.UI.exe");
+            if (!File.Exists(rustUiPath))
+                return false;
+
+            try
+            {
+                var startInfo = new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = rustUiPath,
+                    WorkingDirectory = processDirectory,
+                    UseShellExecute = false
+                };
+
+                startInfo.Environment["LOOWPY_LEGACY_LAUNCHER"] = processPath;
+                return System.Diagnostics.Process.Start(startInfo) is not null;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         protected override void OnStartup(StartupEventArgs e)
         {
             const string LOG_IDENT = "App::OnStartup";
@@ -242,6 +271,12 @@ namespace Loowpy
             Locale.Initialize();
 
             base.OnStartup(e);
+
+            if (e.Args.Length == 0 && TryLaunchRustFrontend())
+            {
+                Shutdown(0);
+                return;
+            }
 
             Logger.WriteLine(LOG_IDENT, $"Starting {ProjectName} v{Version}");
 

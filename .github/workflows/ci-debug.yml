@@ -14,6 +14,14 @@ jobs:
       with:
         dotnet-version: '6.0.x'
 
+    - name: Install stable Rust
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: x86_64-pc-windows-msvc
+
+    - name: Build Rust launcher UI
+      run: cargo build --manifest-path loowpy-ui/Cargo.toml --locked --release
+
     - name: Restore dependencies
       run: dotnet restore
 
@@ -22,6 +30,9 @@ jobs:
 
     - name: Publish
       run: dotnet publish -p:PublishSingleFile=true -p:CommitHash=${{ github.sha }} -p:CommitRef=${{ github.ref_type }}/${{ github.ref_name }} -r win-x64 -c Debug --self-contained false .\Loowpy\Loowpy.csproj
+
+    - name: Bundle Rust launcher UI
+      run: Copy-Item .\loowpy-ui\target\release\loowpy-ui.exe .\Loowpy\bin\Debug\net6.0-windows\win-x64\publish\Loowpy.UI.exe
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v7

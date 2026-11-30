@@ -177,6 +177,7 @@ fn navbar(mut screen: State<Screen>) -> impl IntoElement {
             rect()
                 .width(Size::flex(1.))
                 .height(Size::fill())
+                .background(Color::TRANSPARENT)
                 .window_drag(),
         )
         .child(nav_link("Home", Screen::Home, current, screen))
@@ -187,6 +188,7 @@ fn navbar(mut screen: State<Screen>) -> impl IntoElement {
             rect()
                 .width(Size::flex(1.))
                 .height(Size::fill())
+                .background(Color::TRANSPARENT)
                 .window_drag(),
         )
         .child(
@@ -259,7 +261,9 @@ pub(crate) fn window_controls() -> impl IntoElement {
                 window.set_maximized(!window.is_maximized());
             });
         }))
-        .child(control("×", move |_| std::process::exit(0)))
+        .child(control("×", move |_| {
+            Platform::get().close_window(Platform::window_id());
+        }))
 }
 
 fn control(
