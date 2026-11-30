@@ -99,6 +99,25 @@ namespace Loowpy
                 return;
             }
 
+            string? processDirectory = Path.GetDirectoryName(Paths.Process);
+            string bundledRustUi = processDirectory is null
+                ? ""
+                : Path.Combine(processDirectory, "Loowpy.UI.exe");
+
+            if (!App.LaunchSettings.QuietFlag.Active && File.Exists(bundledRustUi))
+            {
+                App.Logger.WriteLine("LaunchHandler::LaunchInstaller", "Installing the Rust UI build without the legacy WPF installer.");
+
+                var installer = new Installer();
+                if (!installer.CheckInstallLocation())
+                    App.Terminate(ErrorCode.ERROR_INSTALL_FAILURE);
+
+                installer.DoInstall();
+                interlock.Dispose();
+                ProcessLaunchArgs();
+                return;
+            }
+
             if (App.LaunchSettings.QuietFlag.Active)
             {
                 var installer = new Installer();
@@ -174,6 +193,13 @@ namespace Loowpy
         {
             const string LOG_IDENT = "LaunchHandler::LaunchSettings";
 
+            if (TryLaunchRustUi("--screen=settings"))
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Started the Rust settings UI");
+                App.Terminate();
+                return;
+            }
+
             using var interlock = new InterProcessLock("Settings");
 
             if (interlock.IsAcquired)
@@ -198,39 +224,44 @@ namespace Loowpy
             }
         }
 
+        private static bool TryLaunchRustUi(string? argument = null)
+        {
+            string rustUiPath = Path.Combine(Paths.Base, "Loowpy.UI.exe");
+            if (!File.Exists(rustUiPath))
+                return false;
+
+            try
+            {
+                var startInfo = new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = rustUiPath,
+                    WorkingDirectory = Paths.Base,
+                    UseShellExecute = false
+                };
+
+                if (!String.IsNullOrWhiteSpace(argument))
+                    startInfo.ArgumentList.Add(argument);
+
+                return System.Diagnostics.Process.Start(startInfo) is not null;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteException("LaunchHandler::TryLaunchRustUi", ex);
+                return false;
+            }
+        }
+
         public static void LaunchMenu()
         {
             const string LOG_IDENT = "LaunchHandler::LaunchMenu";
-            string rustUiPath = Path.Combine(Paths.Base, "Loowpy.UI.exe");
 
-            // Start the Rust shell as the new process owner. The legacy host must exit
-            // before the Rust UI launches backend commands, because App.Logger enforces
-            // a single running Loowpy instance.
-            if (File.Exists(rustUiPath))
+            // The Rust shell owns the launcher UI. Exit this backend process after
+            // starting it so App.Logger's single-instance lock is released.
+            if (TryLaunchRustUi())
             {
-                try
-                {
-                    var startInfo = new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = rustUiPath,
-                        WorkingDirectory = Paths.Base,
-                        UseShellExecute = false
-                    };
-
-                    var process = System.Diagnostics.Process.Start(startInfo);
-                    if (process is not null)
-                    {
-                        App.Logger.WriteLine(LOG_IDENT, "Started the Rust launcher UI");
-                        App.Terminate();
-                        return;
-                    }
-
-                    App.Logger.WriteLine(LOG_IDENT, "Rust launcher UI did not return a process; falling back to the legacy menu.");
-                }
-                catch (Exception ex)
-                {
-                    App.Logger.WriteException(LOG_IDENT, ex);
-                }
+                App.Logger.WriteLine(LOG_IDENT, "Started the Rust launcher UI");
+                App.Terminate();
+                return;
             }
 
             var dialog = new LaunchMenuDialog();

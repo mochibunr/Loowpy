@@ -34,6 +34,23 @@ namespace Loowpy
 
         public string InstallLocationError { get; set; } = "";
 
+        private static void CopyBundledRustUi()
+        {
+            string? processDirectory = Path.GetDirectoryName(Paths.Process);
+            if (processDirectory is null || String.IsNullOrEmpty(Paths.Base))
+                return;
+
+            string source = Path.Combine(processDirectory, "Loowpy.UI.exe");
+            string destination = Path.Combine(Paths.Base, "Loowpy.UI.exe");
+
+            if (!File.Exists(source)
+                || String.Equals(Path.GetFullPath(source), Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase))
+                return;
+
+            File.Copy(source, destination, true);
+            App.Logger.WriteLine("Installer::CopyBundledRustUi", "Installed the Rust launcher UI.");
+        }
+
         public void DoInstall()
         {
             const string LOG_IDENT = "Installer::DoInstall";
@@ -44,6 +61,7 @@ namespace Loowpy
             Directory.CreateDirectory(InstallLocation);
 
             Paths.Initialize(InstallLocation);
+            CopyBundledRustUi();
 
             if (!IsImplicitInstall)
             {
@@ -361,6 +379,10 @@ namespace Loowpy
         public static void HandleUpgrade()
         {
             const string LOG_IDENT = "Installer::HandleUpgrade";
+
+            // A workflow artifact can update the Rust shell even when the .NET
+            // bootstrapper binary itself has not changed.
+            CopyBundledRustUi();
 
             if (!File.Exists(Paths.Application) || Paths.Process == Paths.Application)
                 return;

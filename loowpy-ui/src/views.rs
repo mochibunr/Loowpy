@@ -39,7 +39,7 @@ impl Component for HomeView {
                         rect()
                             .position(Position::new_absolute().top(0.).left(0.))
                             .layer(Layer::Relative(-1))
-                            .child(art_image(
+                            .child(art_image_cover(
                                 include_bytes!("../assets/hero.png"),
                                 540.,
                                 0.,

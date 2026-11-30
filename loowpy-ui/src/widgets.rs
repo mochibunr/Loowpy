@@ -9,6 +9,7 @@ pub struct ArtImage {
     pub bytes: &'static [u8],
     pub height: f32,
     pub radius: f32,
+    pub cover: bool,
 }
 
 impl Component for ArtImage {
@@ -33,7 +34,7 @@ impl Component for ArtImage {
                 image(handle)
                     .width(Size::fill())
                     .height(Size::fill())
-                    .aspect_ratio(AspectRatio::Max)
+                    .aspect_ratio(if self.cover { AspectRatio::Max } else { AspectRatio::Min })
                     .image_cover(ImageCover::Center)
                     .into_element()
             }))
@@ -45,6 +46,17 @@ pub fn art_image(bytes: &'static [u8], height: f32, radius: f32) -> Element {
         bytes,
         height,
         radius,
+        cover: false,
+    }
+    .into_element()
+}
+
+pub fn art_image_cover(bytes: &'static [u8], height: f32, radius: f32) -> Element {
+    ArtImage {
+        bytes,
+        height,
+        radius,
+        cover: true,
     }
     .into_element()
 }

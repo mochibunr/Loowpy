@@ -62,14 +62,14 @@ jobs:
           wait-for-completion: true
           output-artifact-directory: 'release'
 
-      - name: Rename binaries
-        run: mv release/Loowpy.exe Loowpy-${{ github.ref_name }}.exe
+      - name: Package release
+        run: cd release && zip -r "../Loowpy-${{ github.ref_name }}.zip" .
 
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
           draft: true
-          files: Loowpy-${{ github.ref_name }}.exe
+          files: Loowpy-${{ github.ref_name }}.zip
           name: Loowpy ${{ github.ref_name }}
 
   release-test:
@@ -90,12 +90,12 @@ jobs:
           wait-for-completion: true
           output-artifact-directory: 'release'
 
-      - name: Rename binaries
-        run: mv release/Loowpy.exe Loowpy-${{ github.ref_name }}.exe
+      - name: Package release
+        run: cd release && zip -r "../Loowpy-${{ github.ref_name }}.zip" .
 
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
           draft: true
-          files: Loowpy-${{ github.ref_name }}.exe
+          files: Loowpy-${{ github.ref_name }}.zip
           name: Loowpy ${{ github.ref_name }}
