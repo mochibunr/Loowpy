@@ -70,11 +70,13 @@ impl Component for FadeIn {
                 .function(Function::Cubic)
         });
 
+        let opacity = animation.get().value();
+
         rect()
             .key(self.key)
             .width(Size::fill())
             .height(Size::fill())
-            .opacity(animation.get().value())
+            .opacity(opacity)
             .child(self.content.clone())
     }
 }
@@ -95,8 +97,8 @@ impl App for LoowpyApp {
             }
         });
 
-        let mut screen = use_state(|| initial_screen);
-        let mut config = use_state(|| self.config.clone());
+        let screen = use_state(|| initial_screen);
+        let config = use_state(|| self.config.clone());
         let status = use_state(|| None::<String>);
         let current = *screen.read();
 
@@ -131,6 +133,8 @@ impl App for LoowpyApp {
             Screen::Settings => SettingsView { config, status }.into_element(),
         };
 
+        let status_message = status.read().clone();
+
         rect()
             .width(Size::fill())
             .height(Size::fill())
@@ -140,7 +144,7 @@ impl App for LoowpyApp {
                 content: page,
             })
             .maybe_child((current != Screen::Wizard).then(|| navbar(screen)))
-            .maybe_child(status.read().clone().map(status_banner))
+            .maybe_child(status_message.map(status_banner))
     }
 }
 

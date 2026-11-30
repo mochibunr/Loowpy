@@ -63,6 +63,8 @@ impl Component for SetupWizard {
             on_finish.call(());
         };
 
+        let error_message = error.read().clone();
+
         rect()
             .width(Size::fill())
             .height(Size::fill())
@@ -96,7 +98,7 @@ impl Component for SetupWizard {
                         content: step_content(current, data_directory, preferences)
                             .into_element(),
                     })
-                    .maybe_child(error.read().clone().map(|message| {
+                    .maybe_child(error_message.map(|message| {
                         label()
                             .text(message)
                             .font_size(12.)

@@ -14,10 +14,10 @@ pub struct SettingsView {
 
 impl Component for SettingsView {
     fn render(&self) -> impl IntoElement {
-        let mut section = use_state(|| 0usize);
+        let section = use_state(|| 0usize);
         let active = *section.read();
         let config = self.config;
-        let status = self.status;
+        let mut status = self.status;
 
         let current = config.read().clone();
         let rows: Vec<(&str, &str, bool, usize)> = match active {
