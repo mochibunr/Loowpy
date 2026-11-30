@@ -200,6 +200,43 @@ namespace Loowpy
 
         public static void LaunchMenu()
         {
+            const string LOG_IDENT = "LaunchHandler::LaunchMenu";
+            string rustUiPath = Path.Combine(Paths.Base, "Loowpy.UI.exe");
+
+            // Prefer the Rust/Freya shell when the release bundles it. Keep the WPF
+            // chooser as a fallback so older installs and recovery builds still work.
+            if (File.Exists(rustUiPath))
+            {
+                try
+                {
+                    var startInfo = new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = rustUiPath,
+                        WorkingDirectory = Paths.Base,
+                        UseShellExecute = false
+                    };
+
+                    using (var process = System.Diagnostics.Process.Start(startInfo))
+                    {
+                        if (process is not null)
+                        {
+                            process.WaitForExit();
+                            if (process.ExitCode == 0)
+                            {
+                                App.Terminate();
+                                return;
+                            }
+
+                            App.Logger.WriteLine(LOG_IDENT, $"Rust UI exited with code {process.ExitCode}; falling back to the legacy menu.");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
+            }
+
             var dialog = new LaunchMenuDialog();
             dialog.ShowDialog();
 
