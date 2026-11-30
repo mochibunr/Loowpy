@@ -203,8 +203,9 @@ namespace Loowpy
             const string LOG_IDENT = "LaunchHandler::LaunchMenu";
             string rustUiPath = Path.Combine(Paths.Base, "Loowpy.UI.exe");
 
-            // Prefer the Rust/Freya shell when the release bundles it. Keep the WPF
-            // chooser as a fallback so older installs and recovery builds still work.
+            // Start the Rust shell as the new process owner. The legacy host must exit
+            // before the Rust UI launches backend commands, because App.Logger enforces
+            // a single running Loowpy instance.
             if (File.Exists(rustUiPath))
             {
                 try
@@ -216,20 +217,15 @@ namespace Loowpy
                         UseShellExecute = false
                     };
 
-                    using (var process = System.Diagnostics.Process.Start(startInfo))
+                    var process = System.Diagnostics.Process.Start(startInfo);
+                    if (process is not null)
                     {
-                        if (process is not null)
-                        {
-                            process.WaitForExit();
-                            if (process.ExitCode == 0)
-                            {
-                                App.Terminate();
-                                return;
-                            }
-
-                            App.Logger.WriteLine(LOG_IDENT, $"Rust UI exited with code {process.ExitCode}; falling back to the legacy menu.");
-                        }
+                        App.Logger.WriteLine(LOG_IDENT, "Started the Rust launcher UI");
+                        App.Terminate();
+                        return;
                     }
+
+                    App.Logger.WriteLine(LOG_IDENT, "Rust launcher UI did not return a process; falling back to the legacy menu.");
                 }
                 catch (Exception ex)
                 {
