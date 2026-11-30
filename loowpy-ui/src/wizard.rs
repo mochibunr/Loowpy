@@ -1,10 +1,9 @@
 use crate::config::AppConfig;
 use crate::theme::*;
 use crate::widgets::*;
-use crate::FadeIn;
 use freya::prelude::*;
 
-const STEPS: [&str; 4] = ["Welcome", "Data folder", "Preferences", "Review"];
+const STEPS: [&str; 3] = ["Welcome", "Data folder", "Review"];
 
 pub struct SetupWizard {
     pub initial_step: usize,
@@ -22,14 +21,6 @@ impl Component for SetupWizard {
     fn render(&self) -> impl IntoElement {
         let mut step = use_state(|| self.initial_step.min(STEPS.len() - 1));
         let data_directory = use_state(|| self.config.read().data_directory.clone());
-        let preferences = use_state(|| {
-            let config = self.config.read();
-            [
-                config.auto_update,
-                config.discord_presence,
-                config.activity_tracking,
-            ]
-        });
         let mut error = use_state(|| None::<String>);
         let current = *step.read();
 
@@ -38,7 +29,6 @@ impl Component for SetupWizard {
         let mut error_state = error;
         let mut step_for_finish = step;
         let directory_for_finish = data_directory;
-        let preferences_for_finish = preferences;
 
         let continue_action = move |_| {
             if current + 1 < STEPS.len() {
@@ -49,10 +39,6 @@ impl Component for SetupWizard {
 
             let mut next = config.read().clone();
             next.data_directory = directory_for_finish.read().trim().to_owned();
-            let selected = *preferences_for_finish.read();
-            next.auto_update = selected[0];
-            next.discord_presence = selected[1];
-            next.activity_tracking = selected[2];
 
             if let Err(message) = next.prepare_data_directory() {
                 error_state.set(Some(message));
@@ -68,48 +54,140 @@ impl Component for SetupWizard {
         rect()
             .width(Size::fill())
             .height(Size::fill())
-            .color(PAGE)
+            .background(PAGE)
+            .horizontal()
             .child(
                 rect()
-                    .width(Size::fill())
+                    .width(Size::px(250.))
                     .height(Size::fill())
-                    .padding(Gaps::new(62., 56., 36., 500.))
+                    .background(PAGE_ELEVATED)
+                    .padding(Gaps::new(28., 22., 24., 22.))
                     .vertical()
                     .spacing(18.)
                     .child(
-                        rect()
-                            .horizontal()
-                            .height(Size::px(5.))
-                            .spacing(8.)
-                            .children((0..STEPS.len()).map(|index| {
-                                rect()
-                                    .height(Size::px(5.))
-                                    .width(Size::flex(1.))
-                                    .background(if index <= current {
-                                        ACCENT
-                                    } else {
-                                        COMPONENT
-                                    })
-                                    .corner_radius(3.)
-                            })),
+                        label()
+                            .text("WELCOME TO")
+                            .font_size(10.)
+                            .font_weight(FontWeight::SEMI_BOLD)
+                            .color(SECONDARY),
                     )
-                    .child(FadeIn {
-                        key: current as u32,
-                        content: step_content(current, data_directory, preferences)
-                            .into_element(),
-                    })
+                    .child(
+                        label()
+                            .text("LOOWPY")
+                            .font_size(25.)
+                            .font_weight(FontWeight::BOLD)
+                            .color(TEXT),
+                    )
+                    .child(
+                        label()
+                            .text("A simpler home for Roblox Player and Studio.")
+                            .font_size(12.)
+                            .color(SECONDARY),
+                    )
+                    .child(rect().height(Size::px(18.)))
+                    .children(STEPS.iter().enumerate().map(|(index, name)| {
+                        let active = index == current;
+                        let complete = index < current;
+                        rect()
+                            .height(Size::px(42.))
+                            .width(Size::fill())
+                            .horizontal()
+                            .cross_align(Alignment::Center)
+                            .spacing(11.)
+                            .padding(Gaps::new_symmetric(10., 0.))
+                            .background(if active {
+                                Color::from_argb(42, 55, 126, 194)
+                            } else {
+                                Color::TRANSPARENT
+                            })
+                            .corner_radius(9.)
+                            .child(
+                                rect()
+                                    .width(Size::px(23.))
+                                    .height(Size::px(23.))
+                                    .background(if complete || active { ACCENT } else { COMPONENT })
+                                    .corner_radius(12.)
+                                    .center()
+                                    .child(
+                                        label()
+                                            .text(if complete { "✓" } else { if index == 0 { "1" } else if index == 1 { "2" } else { "3" } })
+                                            .font_size(11.)
+                                            .font_weight(FontWeight::SEMI_BOLD)
+                                            .color(ON_ACCENT),
+                                    ),
+                            )
+                            .child(
+                                label()
+                                    .text(*name)
+                                    .font_size(13.)
+                                    .font_weight(if active { FontWeight::SEMI_BOLD } else { FontWeight::MEDIUM })
+                                    .color(if active { TEXT } else { SECONDARY }),
+                            )
+                    })),
+            )
+            .child(
+                rect()
+                    .width(Size::flex(1.))
+                    .height(Size::fill())
+                    .padding(Gaps::new(36., 44., 34., 44.))
+                    .vertical()
+                    .spacing(18.)
+                    .child(
+                        label()
+                            .text(format!("STEP {} OF {}", current + 1, STEPS.len()))
+                            .font_size(10.)
+                            .font_weight(FontWeight::SEMI_BOLD)
+                            .color(ACCENT_SOFT),
+                    )
+                    .child(
+                        label()
+                            .text(match current {
+                                0 => "Let's get Loowpy ready.",
+                                1 => "Choose where Loowpy keeps its profile.",
+                                _ => "Everything is ready to go.",
+                            })
+                            .font_size(30.)
+                            .font_weight(FontWeight::BOLD)
+                            .color(TEXT),
+                    )
+                    .child(
+                        label()
+                            .text(match current {
+                                0 => "A focused launcher for Roblox Player, Studio and the tools you already use.",
+                                1 => "This folder stores the new launcher profile. It does not move your Roblox installation.",
+                                _ => "Review your choice before opening the launcher.",
+                            })
+                            .font_size(13.)
+                            .color(SECONDARY),
+                    )
+                    .child(
+                        rect()
+                            .width(Size::fill())
+                            .background(CARD)
+                            .border(border())
+                            .corner_radius(RADIUS_LARGE)
+                            .padding(Gaps::new_all(22.))
+                            .vertical()
+                            .spacing(12.)
+                            .child(match current {
+                                0 => welcome_content().into_element(),
+                                1 => folder_content(data_directory).into_element(),
+                                _ => review_content(data_directory).into_element(),
+                            }),
+                    )
                     .maybe_child(error_message.map(|message| {
                         label()
                             .text(message)
                             .font_size(12.)
-                            .color(Color::from_rgb(255, 130, 130))
+                            .color(Color::from_rgb(238, 125, 125))
                             .into_element()
                     }))
                     .child(rect().height(Size::flex(1.)))
                     .child(
                         rect()
+                            .width(Size::fill())
                             .horizontal()
-                            .height(Size::px(46.))
+                            .cross_align(Alignment::Center)
                             .spacing(12.)
                             .child(if current > 0 {
                                 secondary_button(
@@ -122,8 +200,9 @@ impl Component for SetupWizard {
                                 )
                                 .into_element()
                             } else {
-                                rect().width(Size::px(120.)).into_element()
+                                rect().width(Size::px(164.)).into_element()
                             })
+                            .child(rect().width(Size::flex(1.)))
                             .child(primary_button(
                                 if current + 1 == STEPS.len() {
                                     "Finish setup"
@@ -134,157 +213,45 @@ impl Component for SetupWizard {
                             )),
                     ),
             )
-            .child(
-                rect()
-                    .width(Size::px(420.))
-                    .height(Size::fill())
-                    .position(Position::new_absolute().top(0.).left(0.))
-                    .background(Color::from_rgb(16, 30, 58))
-                    .child(
-                        rect()
-                            .position(Position::new_absolute().top(0.).left(0.))
-                            .layer(Layer::Relative(-1))
-                            .child(art_image(
-                                include_bytes!("../assets/hero.png"),
-                                820.,
-                                0.,
-                            )),
-                    )
-                    .child(
-                        rect()
-                            .position(Position::new_absolute().top(0.).left(0.))
-                            .height(Size::percent(100.))
-                            .background(Color::from_argb(170, 12, 18, 30)),
-                    )
-                    .child(
-                        rect()
-                            .width(Size::px(110.))
-                            .height(Size::px(110.))
-                            .background(Color::from_argb(55, 90, 140, 255))
-                            .corner_radius(14.)
-                            .position(Position::new_absolute().top(120.).left(60.)),
-                    )
-                    .child(
-                        rect()
-                            .width(Size::px(70.))
-                            .height(Size::px(70.))
-                            .background(Color::from_argb(70, 210, 130, 180))
-                            .corner_radius(10.)
-                            .position(Position::new_absolute().top(280.).left(190.)),
-                    )
-                    .child(
-                        label()
-                            .text("LOOWPY")
-                            .font_size(34.)
-                            .font_weight(FontWeight::BOLD)
-                            .color(ON_ACCENT)
-                            .position(Position::new_absolute().bottom(76.).left(44.)),
-                    )
-                    .child(
-                        label()
-                            .text("Your Roblox setup, in one place.")
-                            .font_size(15.)
-                            .color(Color::from_argb(220, 255, 255, 255))
-                            .position(Position::new_absolute().bottom(42.).left(44.)),
-                    ),
-            )
+            .into_element()
     }
 }
 
-fn step_content(
-    step: usize,
-    data_directory: State<String>,
-    preferences: State<[bool; 3]>,
-) -> impl IntoElement {
-    let (title, subtitle) = match step {
-        0 => (
-            "Welcome to Loowpy",
-            "A focused launcher for Roblox Player, Studio, mods and useful integrations.",
-        ),
-        1 => (
-            "Choose a data folder",
-            "This is the preferred location for Loowpy data, downloads and managed files.",
-        ),
-        2 => (
-            "Set your preferences",
-            "You can change these choices later. They are saved in your Rust launcher profile.",
-        ),
-        _ => (
-            "Everything is ready",
-            "Review your choices before opening the launcher.",
-        ),
-    };
-
+fn welcome_content() -> impl IntoElement {
     rect()
         .width(Size::fill())
         .vertical()
-        .spacing(14.)
+        .spacing(9.)
         .child(
             label()
-                .text(format!("STEP {} OF {}", step + 1, STEPS.len()))
-                .font_size(12.)
-                .color(SECONDARY),
-        )
-        .child(
-            label()
-                .text(title)
-                .font_size(36.)
-                .font_weight(FontWeight::BOLD)
-                .color(TEXT),
-        )
-        .child(label().text(subtitle).font_size(14.).color(SECONDARY))
-        .child(rect().height(Size::px(12.)))
-        .child(match step {
-            0 => welcome_card().into_element(),
-            1 => data_folder_card(data_directory).into_element(),
-            2 => preferences_card(preferences).into_element(),
-            _ => review_card(data_directory, preferences).into_element(),
-        })
-}
-
-fn welcome_card() -> impl IntoElement {
-    rect()
-        .width(Size::fill())
-        .background(CARD)
-        .border(border())
-        .corner_radius(RADIUS_LARGE)
-        .padding(Gaps::new_all(20.))
-        .vertical()
-        .spacing(10.)
-        .child(
-            label()
-                .text("A cleaner way to launch Roblox")
-                .font_size(20.)
+                .text("Your Roblox launcher, without the clutter.")
+                .font_size(18.)
                 .font_weight(FontWeight::SEMI_BOLD)
                 .color(TEXT),
         )
         .child(
             label()
-                .text("Loowpy brings Player, Studio, customization and activity tools together in one desktop experience.")
-                .font_size(13.)
+                .text("Use one place to open Player or Studio, then reach the existing Loowpy tools when you need them.")
+                .font_size(12.)
                 .color(SECONDARY),
         )
         .child(
             label()
-                .text("This setup takes a few steps. Existing Roblox installations and legacy Loowpy settings are not changed.")
-                .font_size(12.)
+                .text("Your current Roblox installation and existing Loowpy settings are left in place.")
+                .font_size(11.)
                 .color(SECONDARY),
         )
 }
 
-fn data_folder_card(directory: State<String>) -> impl IntoElement {
+fn folder_content(directory: State<String>) -> impl IntoElement {
     rect()
         .width(Size::fill())
-        .background(CARD)
-        .border(border())
-        .corner_radius(RADIUS_LARGE)
-        .padding(Gaps::new_all(18.))
         .vertical()
         .spacing(10.)
         .child(
             label()
-                .text("Preferred data directory")
-                .font_size(16.)
+                .text("Launcher profile folder")
+                .font_size(14.)
                 .font_weight(FontWeight::SEMI_BOLD)
                 .color(TEXT),
         )
@@ -298,101 +265,31 @@ fn data_folder_card(directory: State<String>) -> impl IntoElement {
         )
         .child(
             label()
-                .text("The folder will be created when you finish. The existing Windows bootstrapper keeps its current installation path until its backend is migrated.")
+                .text("The folder will be created when setup finishes.")
                 .font_size(11.)
                 .color(SECONDARY),
         )
 }
 
-fn preferences_card(preferences: State<[bool; 3]>) -> impl IntoElement {
-    let items = [
-        "Check for Roblox updates when launching",
-        "Enable Discord Rich Presence",
-        "Track game activity and server details",
-    ];
+fn review_content(directory: State<String>) -> impl IntoElement {
+    let path = directory.read().clone();
 
     rect()
         .width(Size::fill())
         .vertical()
-        .spacing(10.)
-        .children((0..items.len()).map(|index| {
-            let mut state = preferences;
-            let enabled = state.read()[index];
-
-            rect()
-                .height(Size::px(64.))
-                .width(Size::fill())
-                .background(CARD)
-                .border(border())
-                .corner_radius(10.)
-                .padding(Gaps::new_symmetric(15., 0.))
-                .horizontal()
-                .cross_align(Alignment::Center)
-                .child(label().text(items[index]).font_size(13.).color(TEXT))
-                .child(rect().width(Size::flex(1.)))
-                .child(toggle_switch(
-                    enabled,
-                    (move |next_value| {
-                        let mut next = *state.read();
-                        next[index] = next_value;
-                        state.set(next);
-                    })
-                    .into(),
-                ))
-        }))
+        .spacing(8.)
         .child(
             label()
-                .text("These preferences are stored locally. You can change them later in Settings.")
+                .text("Profile folder")
+                .font_size(11.)
+                .color(SECONDARY),
+        )
+        .child(label().text(path).font_size(13.).color(TEXT))
+        .child(rect().height(Size::px(8.)))
+        .child(
+            label()
+                .text("Player and Studio installations are managed separately by the existing Loowpy engine.")
                 .font_size(11.)
                 .color(SECONDARY),
         )
 }
-
-fn review_card(
-    data_directory: State<String>,
-    preferences: State<[bool; 3]>,
-) -> impl IntoElement {
-    let selected = *preferences.read();
-    let directory = data_directory.read().clone();
-
-    rect()
-        .width(Size::fill())
-        .background(CARD)
-        .border(border())
-        .corner_radius(RADIUS_LARGE)
-        .padding(Gaps::new_all(18.))
-        .vertical()
-        .spacing(12.)
-        .child(label().text("Data directory").font_size(12.).color(SECONDARY))
-        .child(label().text(directory).font_size(13.).color(TEXT))
-        .child(label().text("Preferences").font_size(12.).color(SECONDARY))
-        .child(
-            label()
-                .text(format!("Auto-update: {}", enabled_text(selected[0])))
-                .font_size(13.)
-                .color(TEXT),
-        )
-        .child(
-            label()
-                .text(format!(
-                    "Discord Rich Presence: {}",
-                    enabled_text(selected[1])
-                ))
-                .font_size(13.)
-                .color(TEXT),
-        )
-        .child(
-            label()
-                .text(format!(
-                    "Activity tracking: {}",
-                    enabled_text(selected[2])
-                ))
-                .font_size(13.)
-                .color(TEXT),
-        )
-}
-
-fn enabled_text(enabled: bool) -> &'static str {
-    if enabled { "On" } else { "Off" }
-}
-

@@ -9,7 +9,7 @@ mod widgets;
 mod wizard;
 
 use config::AppConfig;
-use freya::animation::*;
+use freya::components::{TitlebarAction, TitlebarButton};
 use freya::prelude::*;
 
 use settings::SettingsView;
@@ -54,33 +54,6 @@ impl Screen {
     }
 }
 
-#[derive(PartialEq)]
-pub struct FadeIn {
-    pub key: u32,
-    pub content: Element,
-}
-
-impl Component for FadeIn {
-    fn render(&self) -> impl IntoElement {
-        let animation = use_animation(|config| {
-            config.on_creation(OnCreation::Run);
-            AnimNum::new(0., 1.)
-                .time(320)
-                .ease(Ease::Out)
-                .function(Function::Cubic)
-        });
-
-        let opacity = animation.get().value();
-
-        rect()
-            .key(self.key)
-            .width(Size::fill())
-            .height(Size::fill())
-            .opacity(opacity)
-            .child(self.content.clone())
-    }
-}
-
 struct LoowpyApp {
     screen_override: Option<Screen>,
     wizard_step: usize,
@@ -112,7 +85,7 @@ impl App for LoowpyApp {
             match next.save() {
                 Ok(()) => {
                     finish_config.set(next);
-                    finish_status.set(Some("Setup complete. Loowpy is ready.".to_owned()));
+                    finish_status.set(Some("Setup complete.".to_owned()));
                     finish_screen.set(Screen::Home);
                 }
                 Err(error) => finish_status.set(Some(error)),
@@ -120,7 +93,7 @@ impl App for LoowpyApp {
         };
 
         let page = match current {
-            Screen::Home => HomeView { config, status }.into_element(),
+            Screen::Home => HomeView { status }.into_element(),
             Screen::Versions => VersionsView { status }.into_element(),
             Screen::Browse => BrowseView { status }.into_element(),
             Screen::Stats => StatsView { status }.into_element(),
@@ -138,83 +111,134 @@ impl App for LoowpyApp {
         rect()
             .width(Size::fill())
             .height(Size::fill())
-            .color(PAGE)
-            .child(FadeIn {
-                key: current as u32,
-                content: page,
+            .background(PAGE)
+            .vertical()
+            .child(titlebar())
+            .child(if current == Screen::Wizard {
+                page
+            } else {
+                rect()
+                    .width(Size::fill())
+                    .height(Size::fill())
+                    .horizontal()
+                    .child(sidebar(screen))
+                    .child(
+                        rect()
+                            .width(Size::flex(1.))
+                            .height(Size::fill())
+                            .background(PAGE)
+                            .child(page),
+                    )
+                    .into_element()
             })
-            .maybe_child((current != Screen::Wizard).then(|| navbar(screen)))
-            .maybe_child((current == Screen::Wizard).then(wizard_titlebar))
             .maybe_child(status_message.map(status_banner))
     }
 }
 
-fn navbar(mut screen: State<Screen>) -> impl IntoElement {
-    let current = *screen.read();
-    let over_art = current == Screen::Home;
-
+fn titlebar() -> Element {
     rect()
-        .height(Size::px(NAVBAR_HEIGHT))
         .width(Size::fill())
-        .position(Position::new_absolute().top(0.).left(0.))
-        .layer(Layer::OverlayLevel(3))
-        .background(if over_art {
-            Color::TRANSPARENT
-        } else {
-            PAGE_ELEVATED
-        })
+        .height(Size::px(TITLEBAR_HEIGHT))
+        .background(PAGE_ELEVATED)
         .horizontal()
         .cross_align(Alignment::Center)
-        .padding(Gaps::new_symmetric(0., 40.))
-        .child(
-            label()
-                .text("LOOWPY")
-                .font_size(25.)
-                .font_weight(FontWeight::BOLD)
-                .color(TEXT),
-        )
+        .padding(Gaps::new_symmetric(0., 16.))
         .child(
             rect()
-                .width(Size::flex(1.))
-                .height(Size::fill())
-                .background(Color::TRANSPARENT)
-                .window_drag(),
-        )
-        .child(nav_link("Home", Screen::Home, current, screen))
-        .child(nav_link("Versions", Screen::Versions, current, screen))
-        .child(nav_link("Browse", Screen::Browse, current, screen))
-        .child(nav_link("Stats", Screen::Stats, current, screen))
-        .child(
-            rect()
-                .width(Size::flex(1.))
-                .height(Size::fill())
-                .background(Color::TRANSPARENT)
-                .window_drag(),
-        )
-        .child(
-            rect()
-                .width(Size::px(38.))
-                .height(Size::px(38.))
-                .center()
-                .corner_radius(8.)
-                .cursor(CursorIcon::Pointer)
-                .on_press(move |_| screen.set(Screen::Settings))
+                .horizontal()
+                .cross_align(Alignment::Center)
+                .spacing(8.)
+                .child(
+                    rect()
+                        .width(Size::px(24.))
+                        .height(Size::px(24.))
+                        .background(ACCENT)
+                        .corner_radius(7.)
+                        .center()
+                        .child(
+                            label()
+                                .text("L")
+                                .font_size(15.)
+                                .font_weight(FontWeight::BOLD)
+                                .color(ON_ACCENT),
+                        ),
+                )
                 .child(
                     label()
-                        .text("⚙")
-                        .font_size(19.)
-                        .color(if current == Screen::Settings {
-                            ACCENT
-                        } else {
-                            TEXT
-                        }),
+                        .text("LOOWPY")
+                        .font_size(15.)
+                        .font_weight(FontWeight::BOLD)
+                        .color(TEXT),
                 ),
         )
-        .child(window_controls())
+        .child(
+            rect()
+                .width(Size::flex(1.))
+                .height(Size::fill())
+                .background(Color::TRANSPARENT)
+                .window_drag(),
+        )
+        .child(titlebar_button(TitlebarAction::Minimize))
+        .child(titlebar_button(TitlebarAction::Maximize))
+        .child(
+            TitlebarButton::new(TitlebarAction::Close)
+                .width(Size::px(46.))
+                .height(Size::px(TITLEBAR_HEIGHT))
+                .background(PAGE_ELEVATED)
+                .hover_background(Color::from_rgb(170, 45, 52)),
+        )
+        .into_element()
 }
 
-fn nav_link(
-    text: &'static str,
+fn titlebar_button(action: TitlebarAction) -> TitlebarButton {
+    TitlebarButton::new(action)
+        .width(Size::px(46.))
+        .height(Size::px(TITLEBAR_HEIGHT))
+        .background(PAGE_ELEVATED)
+        .hover_background(COMPONENT)
+}
+
+fn sidebar(mut screen: State<Screen>) -> Element {
+    let current = *screen.read();
+
+    rect()
+        .width(Size::px(SIDEBAR_WIDTH))
+        .height(Size::fill())
+        .background(PAGE_ELEVATED)
+        .padding(Gaps::new(20., 14., 18., 14.))
+        .vertical()
+        .spacing(7.)
+        .child(
+            label()
+                .text("WORKSPACE")
+                .font_size(10.)
+                .font_weight(FontWeight::SEMI_BOLD)
+                .color(SECONDARY),
+        )
+        .child(sidebar_item("Home", "⌂", Screen::Home, current, screen))
+        .child(sidebar_item("Player & Studio", "▤", Screen::Versions, current, screen))
+        .child(sidebar_item("Tools", "✣", Screen::Browse, current, screen))
+        .child(sidebar_item("Activity", "◷", Screen::Stats, current, screen))
+        .child(rect().height(Size::flex(1.)))
+        .child(
+            rect()
+                .width(Size::fill())
+                .height(Size::px(1.))
+                .background(Color::from_rgb(43, 59, 73)),
+        )
+        .child(sidebar_item("Settings", "⚙", Screen::Settings, current, screen))
+        .child(
+            label()
+                .text("ROBLOX LAUNCHER")
+                .font_size(9.)
+                .color(SECONDARY),
+        )
+        .into_element()
+}
+
+fn sidebar_item(
+    title: &'static str,
+    glyph: &'static str,
     target: Screen,
     current: Screen,
     mut screen: State<Screen>,
@@ -222,91 +246,51 @@ fn nav_link(
     let active = current == target;
 
     rect()
-        .height(Size::fill())
-        .width(Size::px(90.))
-        .padding(Gaps::new_symmetric(10., 0.))
+        .width(Size::fill())
+        .height(Size::px(44.))
+        .horizontal()
+        .cross_align(Alignment::Center)
+        .spacing(11.)
+        .padding(Gaps::new_symmetric(12., 0.))
+        .background(if active {
+            Color::from_argb(42, 55, 126, 194)
+        } else {
+            Color::TRANSPARENT
+        })
+        .border(if active { accent_border() } else { Border::new() })
+        .corner_radius(9.)
         .cursor(CursorIcon::Pointer)
         .on_press(move |_| screen.set(target))
-        .vertical()
-        .main_align(Alignment::Center)
-        .spacing(6.)
+        .child(
+            rect()
+                .width(Size::px(24.))
+                .height(Size::px(24.))
+                .center()
+                .child(
+                    label()
+                        .text(glyph)
+                        .font_size(16.)
+                        .color(if active { ACCENT_SOFT } else { SECONDARY }),
+                ),
+        )
         .child(
             label()
-                .text(text)
-                .font_size(14.)
-                .max_lines(1usize)
+                .text(title)
+                .font_size(13.)
+                .font_weight(if active {
+                    FontWeight::SEMI_BOLD
+                } else {
+                    FontWeight::MEDIUM
+                })
                 .color(if active { TEXT } else { SECONDARY }),
         )
-        .child(
-            rect()
-                .height(Size::px(2.))
-                .width(Size::percent(if active { 100. } else { 0. }))
-                .background(if active { ACCENT } else { Color::TRANSPARENT })
-                .corner_radius(1.),
-        )
-}
-
-pub(crate) fn window_controls() -> impl IntoElement {
-    rect()
-        .horizontal()
-        .cross_align(Alignment::Center)
-        .spacing(7.)
-        .child(control("−", move |_| {
-            Platform::get().with_window(Platform::window_id(), |window| {
-                window.set_minimized(true);
-            });
-        }))
-        .child(control("□", move |_| {
-            Platform::get().with_window(Platform::window_id(), |window| {
-                window.set_maximized(!window.is_maximized());
-            });
-        }))
-        .child(control("×", move |_| {
-            Platform::get().close_window(Platform::window_id());
-        }))
-}
-
-fn control(
-    glyph: &'static str,
-    on_press: impl FnMut(Event<PressEventData>) + 'static,
-) -> impl IntoElement {
-    rect()
-        .width(Size::px(34.))
-        .height(Size::px(32.))
-        .center()
-        .background(COMPONENT)
-        .border(border())
-        .corner_radius(8.)
-        .cursor(CursorIcon::Pointer)
-        .on_press(on_press)
-        .child(label().text(glyph).font_size(17.).color(TEXT))
-}
-
-fn wizard_titlebar() -> Element {
-    rect()
-        .position(Position::new_absolute().top(0.).left(0.))
-        .layer(Layer::OverlayLevel(4))
-        .width(Size::fill())
-        .height(Size::px(52.))
-        .horizontal()
-        .cross_align(Alignment::Center)
-        .padding(Gaps::new_symmetric(0., 18.))
-        .child(
-            rect()
-                .width(Size::flex(1.))
-                .height(Size::fill())
-                .background(Color::TRANSPARENT)
-                .window_drag(),
-        )
-        .child(window_controls())
-        .into_element()
 }
 
 fn status_banner(message: String) -> Element {
     rect()
-        .position(Position::new_absolute().bottom(16.).left(24.))
+        .position(Position::new_absolute().bottom(18.).left(236.))
         .layer(Layer::OverlayLevel(5))
-        .max_width(Size::px(640.))
+        .max_width(Size::px(560.))
         .background(CARD)
         .border(border())
         .corner_radius(10.)
@@ -333,6 +317,6 @@ fn main() {
     launch(
         LaunchConfig::new()
             .with_window(window)
-            .with_plugin(freya::borderless::BorderlessPlugin::new()),
+            .with_plugin(freya::borderless::BorderlessPlugin::new().with_corner_radius(10.)),
     );
 }
