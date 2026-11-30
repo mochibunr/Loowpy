@@ -382,7 +382,7 @@ pub struct BrowseView {
 
 impl Component for BrowseView {
     fn render(&self) -> impl IntoElement {
-        let mut category = use_state(|| 0usize);
+        let category = use_state(|| 0usize);
         let active = *category.read();
 
         let features = [

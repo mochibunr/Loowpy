@@ -73,7 +73,7 @@ impl Component for SetupWizard {
                 rect()
                     .width(Size::fill())
                     .height(Size::fill())
-                    .padding(Gaps::new(34., 56., 36., 500.))
+                    .padding(Gaps::new(62., 56., 36., 500.))
                     .vertical()
                     .spacing(18.)
                     .child(
@@ -320,7 +320,7 @@ fn preferences_card(preferences: State<[bool; 3]>) -> impl IntoElement {
             let enabled = state.read()[index];
 
             rect()
-                .height(Size::px(58.))
+                .height(Size::px(64.))
                 .width(Size::fill())
                 .background(CARD)
                 .border(border())
@@ -330,20 +330,19 @@ fn preferences_card(preferences: State<[bool; 3]>) -> impl IntoElement {
                 .cross_align(Alignment::Center)
                 .child(label().text(items[index]).font_size(13.).color(TEXT))
                 .child(rect().width(Size::flex(1.)))
-                .child(
-                    rect()
-                        .cursor(CursorIcon::Pointer)
-                        .on_press(move |_| {
-                            let mut next = *state.read();
-                            next[index] = !next[index];
-                            state.set(next);
-                        })
-                        .child(toggle_track(enabled)),
-                )
+                .child(toggle_switch(
+                    enabled,
+                    (move |next_value| {
+                        let mut next = *state.read();
+                        next[index] = next_value;
+                        state.set(next);
+                    })
+                    .into(),
+                ))
         }))
         .child(
             label()
-                .text("These preferences are stored locally. The Rust UI is being connected to the migrated launcher services incrementally.")
+                .text("These preferences are stored locally. You can change them later in Settings.")
                 .font_size(11.)
                 .color(SECONDARY),
         )
@@ -397,20 +396,3 @@ fn enabled_text(enabled: bool) -> &'static str {
     if enabled { "On" } else { "Off" }
 }
 
-fn toggle_track(enabled: bool) -> impl IntoElement {
-    rect()
-        .width(Size::px(40.))
-        .height(Size::px(22.))
-        .padding(Gaps::new_all(3.))
-        .background(if enabled { ACCENT } else { COMPONENT })
-        .border(border())
-        .corner_radius(11.)
-        .child(
-            rect()
-                .width(Size::px(16.))
-                .height(Size::px(16.))
-                .background(ON_ACCENT)
-                .corner_radius(8.)
-                .offset_x(if enabled { 18. } else { 0. }),
-        )
-}

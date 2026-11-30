@@ -144,6 +144,7 @@ impl App for LoowpyApp {
                 content: page,
             })
             .maybe_child((current != Screen::Wizard).then(|| navbar(screen)))
+            .maybe_child((current == Screen::Wizard).then(wizard_titlebar))
             .maybe_child(status_message.map(status_banner))
     }
 }
@@ -182,7 +183,12 @@ fn navbar(mut screen: State<Screen>) -> impl IntoElement {
         .child(nav_link("Versions", Screen::Versions, current, screen))
         .child(nav_link("Browse", Screen::Browse, current, screen))
         .child(nav_link("Stats", Screen::Stats, current, screen))
-        .child(rect().width(Size::flex(1.)))
+        .child(
+            rect()
+                .width(Size::flex(1.))
+                .height(Size::fill())
+                .window_drag(),
+        )
         .child(
             rect()
                 .width(Size::px(38.))
@@ -212,19 +218,6 @@ fn nav_link(
     mut screen: State<Screen>,
 ) -> impl IntoElement {
     let active = current == target;
-    let animation = use_animation(|config| {
-        config.on_creation(OnCreation::Run);
-        AnimNum::new(0., 100.)
-            .time(260)
-            .ease(Ease::Out)
-            .function(Function::Cubic)
-    });
-
-    let underline = if active {
-        animation.get().value()
-    } else {
-        0.
-    };
 
     rect()
         .height(Size::fill())
@@ -245,21 +238,17 @@ fn nav_link(
         .child(
             rect()
                 .height(Size::px(2.))
-                .width(Size::percent(underline))
-                .background(if active {
-                    ACCENT
-                } else {
-                    Color::TRANSPARENT
-                })
+                .width(Size::percent(if active { 100. } else { 0. }))
+                .background(if active { ACCENT } else { Color::TRANSPARENT })
                 .corner_radius(1.),
         )
 }
 
-fn window_controls() -> impl IntoElement {
+pub(crate) fn window_controls() -> impl IntoElement {
     rect()
         .horizontal()
         .cross_align(Alignment::Center)
-        .spacing(6.)
+        .spacing(7.)
         .child(control("−", move |_| {
             Platform::get().with_window(Platform::window_id(), |window| {
                 window.set_minimized(true);
@@ -278,13 +267,35 @@ fn control(
     on_press: impl FnMut(Event<PressEventData>) + 'static,
 ) -> impl IntoElement {
     rect()
-        .width(Size::px(30.))
-        .height(Size::px(30.))
+        .width(Size::px(34.))
+        .height(Size::px(32.))
         .center()
-        .corner_radius(6.)
+        .background(COMPONENT)
+        .border(border())
+        .corner_radius(8.)
         .cursor(CursorIcon::Pointer)
         .on_press(on_press)
-        .child(label().text(glyph).font_size(15.).color(TEXT))
+        .child(label().text(glyph).font_size(17.).color(TEXT))
+}
+
+fn wizard_titlebar() -> Element {
+    rect()
+        .position(Position::new_absolute().top(0.).left(0.))
+        .layer(Layer::OverlayLevel(4))
+        .width(Size::fill())
+        .height(Size::px(52.))
+        .horizontal()
+        .cross_align(Alignment::Center)
+        .padding(Gaps::new_symmetric(0., 18.))
+        .child(
+            rect()
+                .width(Size::flex(1.))
+                .height(Size::fill())
+                .background(Color::TRANSPARENT)
+                .window_drag(),
+        )
+        .child(window_controls())
+        .into_element()
 }
 
 fn status_banner(message: String) -> Element {
