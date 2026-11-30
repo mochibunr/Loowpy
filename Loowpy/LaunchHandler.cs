@@ -193,13 +193,6 @@ namespace Loowpy
         {
             const string LOG_IDENT = "LaunchHandler::LaunchSettings";
 
-            if (TryLaunchRustUi("--screen=settings"))
-            {
-                App.Logger.WriteLine(LOG_IDENT, "Started the Rust settings UI");
-                App.Terminate();
-                return;
-            }
-
             using var interlock = new InterProcessLock("Settings");
 
             if (interlock.IsAcquired)
